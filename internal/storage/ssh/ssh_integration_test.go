@@ -219,7 +219,11 @@ func TestStreamPublishesOnlyCompleteArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cleanup()
+	t.Cleanup(func() {
+		if err := cleanup(); err != nil {
+			t.Errorf("SFTP cleanup: %v", err)
+		}
+	})
 	b := backend.(*sshStorage)
 	if _, err = b.Publish("failed", func(w io.Writer) error { _, _ = io.WriteString(w, "partial"); return io.ErrUnexpectedEOF }); err == nil {
 		t.Fatal("expected failure")
