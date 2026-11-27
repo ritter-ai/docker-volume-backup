@@ -22,7 +22,7 @@ import (
 	"github.com/offen/docker-volume-backup/internal/errwrap"
 )
 
-func createArchive(files []string, inputFilePath, outputFilePath string, compression string, compressionConcurrency int) error {
+func createArchive(files []archiveEntry, inputFilePath, outputFilePath string, compression string, compressionConcurrency int) error {
 	_, outputFilePath, err := makeAbsolute(stripTrailingSlashes(inputFilePath), outputFilePath)
 	if err != nil {
 		return errwrap.Wrap(err, "error transposing given file paths")
@@ -55,7 +55,7 @@ func makeAbsolute(inputFilePath, outputFilePath string) (string, string, error) 
 	return inputFilePath, outputFilePath, err
 }
 
-func compress(paths []string, outFilePath, algo string, concurrency int) (retErr error) {
+func compress(paths []archiveEntry, outFilePath, algo string, concurrency int) (retErr error) {
 	file, err := os.Create(outFilePath)
 	if err != nil {
 		retErr = errwrap.Wrap(err, "error creating out file")
@@ -74,8 +74,8 @@ func compress(paths []string, outFilePath, algo string, concurrency int) (retErr
 	tarWriter := tar.NewWriter(compressWriter)
 
 	for _, p := range paths {
-		if err := writeTarball(p, tarWriter, prefix); err != nil {
-			retErr = errwrap.Wrap(err, fmt.Sprintf("error writing %s to archive", p))
+		if err := writeTarball(p.path, tarWriter, strings.TrimPrefix(p.name, prefix)); err != nil {
+			retErr = errwrap.Wrap(err, fmt.Sprintf("error writing %s to archive", p.name))
 			return
 		}
 	}
@@ -123,7 +123,7 @@ func getCompressionWriter(file *os.File, algo string, concurrency int) (io.Write
 	}
 }
 
-func writeTarball(path string, tarWriter *tar.Writer, prefix string) (returnErr error) {
+func writeTarball(path string, tarWriter *tar.Writer, name string) (returnErr error) {
 	fileInfo, err := os.Lstat(path)
 	if err != nil {
 		returnErr = errwrap.Wrap(err, fmt.Sprintf("error getting file info for %s", path))
@@ -148,7 +148,7 @@ func writeTarball(path string, tarWriter *tar.Writer, prefix string) (returnErr 
 		returnErr = errwrap.Wrap(err, "error getting file info header")
 		return
 	}
-	header.Name = strings.TrimPrefix(path, prefix)
+	header.Name = name
 
 	err = tarWriter.WriteHeader(header)
 	if err != nil {

@@ -14,7 +14,7 @@ import (
 
 // createArchive creates a tar archive of the configured backup location and
 // saves it to disk.
-func (s *script) createArchive() error {
+func (s *script) createArchive(roots []archiveEntry) error {
 	backupSources := s.c.BackupSources
 
 	if s.c.BackupFromSnapshot {
@@ -56,19 +56,28 @@ func (s *script) createArchive() error {
 		return errwrap.Wrap(err, "error getting absolute path")
 	}
 
-	var filesEligibleForBackup []string
-	if err := filepath.WalkDir(backupPath, func(path string, di fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		if s.c.BackupExcludeRegexp.Re != nil && s.c.BackupExcludeRegexp.Re.MatchString(path) {
+	if roots == nil {
+		roots = []archiveEntry{{path: backupPath, name: backupPath}}
+	}
+	var filesEligibleForBackup []archiveEntry
+	for _, root := range roots {
+		if err := filepath.WalkDir(root.path, func(path string, di fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(root.path, path)
+			if err != nil {
+				return err
+			}
+			name := filepath.Join(root.name, rel)
+			if s.c.BackupExcludeRegexp.Re != nil && s.c.BackupExcludeRegexp.Re.MatchString(name) {
+				return nil
+			}
+			filesEligibleForBackup = append(filesEligibleForBackup, archiveEntry{path, name})
 			return nil
+		}); err != nil {
+			return errwrap.Wrap(err, "error walking filesystem tree")
 		}
-		filesEligibleForBackup = append(filesEligibleForBackup, path)
-		return nil
-	}); err != nil {
-		return errwrap.Wrap(err, "error walking filesystem tree")
 	}
 
 	if err := createArchive(filesEligibleForBackup, backupSources, tarFile, s.c.BackupCompression.String(), s.c.GzipParallelism.Int()); err != nil {

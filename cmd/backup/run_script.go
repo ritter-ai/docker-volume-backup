@@ -97,22 +97,7 @@ func runScript(c *Config, opts runScriptOpts) (err error) {
 
 	err = func() (err error) {
 		scriptErr := func() error {
-			if err := s.withLabeledCommands(lifecyclePhaseArchive, func() (err error) {
-				restartContainersAndServices, err := s.stopContainersAndServices()
-				// The mechanism for restarting containers is not using hooks as it
-				// should happen as soon as possible (i.e. before uploading backups or
-				// similar).
-				defer func() {
-					if derr := restartContainersAndServices(); derr != nil {
-						err = errors.Join(err, errwrap.Wrap(derr, "error restarting containers and services"))
-					}
-				}()
-				if err != nil {
-					return
-				}
-				err = s.createArchive()
-				return
-			})(); err != nil {
+			if err := s.withLabeledCommands(lifecyclePhaseArchive, s.archiveVolumes)(); err != nil {
 				return err
 			}
 

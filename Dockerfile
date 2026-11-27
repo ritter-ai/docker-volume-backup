@@ -14,7 +14,7 @@ FROM alpine:3.24
 
 WORKDIR /root
 
-RUN apk add --no-cache ca-certificates tzdata && \
+RUN apk add --no-cache ca-certificates tzdata lvm2 findmnt && \
   chmod a+rw /var/lock
 
 COPY --from=builder /app/cmd/backup/backup /usr/bin/backup

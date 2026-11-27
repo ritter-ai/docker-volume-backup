@@ -59,6 +59,10 @@ If you need to confirm what the container actually loaded, see [Show loaded conf
 #
 # BACKUP_JITTER="0s"
 
+# Optional classic LVM snapshot on ext4. Configure both settings together.
+# BACKUP_LVM_ORIGIN="vg/data"
+# BACKUP_LVM_SIZE="8G"
+
 # ---
 
 # The compression algorithm used in conjunction with tar.

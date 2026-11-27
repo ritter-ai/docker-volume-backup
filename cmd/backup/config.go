@@ -53,6 +53,8 @@ type Config struct {
 	BackupLabelMatchSeparator            string          `split_words:"true" default:","`
 	BackupStopServiceTimeout             time.Duration   `split_words:"true" default:"5m"`
 	BackupFromSnapshot                   bool            `split_words:"true"`
+	BackupLVMOrigin                      string          `envconfig:"BACKUP_LVM_ORIGIN"`
+	BackupLVMSize                        string          `envconfig:"BACKUP_LVM_SIZE"`
 	BackupExcludeRegexp                  RegexpDecoder   `split_words:"true"`
 	BackupSkipBackendsFromPrune          []string        `split_words:"true"`
 	GpgPassphrase                        string          `split_words:"true"`
