@@ -210,11 +210,13 @@ func (s *script) archiveVolumes() (err error) {
 			err = errors.Join(err, rmErr)
 		}
 	}()
-	if err = s.whileStopped(func() error {
-		err := snap.create()
-		created = err == nil
-		return err
-	}); err != nil {
+	if err = s.withLabeledCommands("lvm", func() error {
+		return s.whileStopped(func() error {
+			err := snap.create()
+			created = err == nil
+			return err
+		})
+	})(); err != nil {
 		return err
 	}
 	s.logger.Info(fmt.Sprintf("Reading backup from LVM snapshot %s.", snap.name))

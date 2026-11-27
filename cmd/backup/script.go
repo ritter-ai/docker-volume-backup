@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path"
@@ -39,8 +40,9 @@ type script struct {
 	hooks     []hook
 	hookLevel hookLevel
 
-	file  string
-	stats *Stats
+	streamOutput io.Writer
+	file         string
+	stats        *Stats
 
 	encounteredLock bool
 

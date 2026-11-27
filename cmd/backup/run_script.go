@@ -97,6 +97,12 @@ func runScript(c *Config, opts runScriptOpts) (err error) {
 
 	err = func() (err error) {
 		scriptErr := func() error {
+			if s.c.BackupLVMSSHStream {
+				if err := s.streamEncryptedSnapshot(); err != nil {
+					return err
+				}
+				return s.withLabeledCommands(lifecyclePhasePrune, s.pruneBackups)()
+			}
 			if err := s.withLabeledCommands(lifecyclePhaseArchive, s.archiveVolumes)(); err != nil {
 				return err
 			}

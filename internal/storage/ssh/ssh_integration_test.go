@@ -210,3 +210,26 @@ func startInterruptingSFTPServer(t *testing.T, handlers sftp.Handlers) (string, 
 	}()
 	return listener.Addr().String(), signer.PublicKey(), &accepted, &disconnected
 }
+
+func TestStreamPublishesOnlyCompleteArchive(t *testing.T) {
+	h := sftp.InMemHandler()
+	address, key, _, _ := startInterruptingSFTPServer(t, h)
+	host, port, _ := net.SplitHostPort(address)
+	backend, cleanup, err := NewStorageBackend(Config{HostName: host, Port: port, User: "test", RemotePath: "/backups", HostPublicKey: string(gossh.MarshalAuthorizedKey(key))}, func(storage.LogLevel, string, string, ...any) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	b := backend.(*sshStorage)
+	if _, err = b.Publish("failed", func(w io.Writer) error { _, _ = io.WriteString(w, "partial"); return io.ErrUnexpectedEOF }); err == nil {
+		t.Fatal("expected failure")
+	}
+	n, err := b.Publish("ok", func(w io.Writer) error { _, e := io.WriteString(w, "complete"); return e })
+	if err != nil || n != 8 {
+		t.Fatalf("size=%d error=%v", n, err)
+	}
+	files, err := b.sftpClient.ReadDir("/backups")
+	if err != nil || len(files) != 1 || files[0].Name() != "ok" {
+		t.Fatalf("listing=%v error=%v", files, err)
+	}
+}

@@ -41,16 +41,18 @@ func (s *script) createArchive(roots []archiveEntry) error {
 	}
 
 	tarFile := s.file
-	s.registerHook(hookLevelPlumbing, func(error) error {
-		if err := remove(tarFile); err != nil {
-			return errwrap.Wrap(err, "error removing tar file")
-		}
-		s.logger.Info(
-			fmt.Sprintf("Removed tar file `%s`.", tarFile),
-		)
-		return nil
-	})
+	if s.streamOutput == nil {
+		s.registerHook(hookLevelPlumbing, func(error) error {
+			if err := remove(tarFile); err != nil {
+				return errwrap.Wrap(err, "error removing tar file")
+			}
+			s.logger.Info(
+				fmt.Sprintf("Removed tar file `%s`.", tarFile),
+			)
+			return nil
+		})
 
+	}
 	backupPath, err := filepath.Abs(stripTrailingSlashes(backupSources))
 	if err != nil {
 		return errwrap.Wrap(err, "error getting absolute path")
@@ -80,6 +82,9 @@ func (s *script) createArchive(roots []archiveEntry) error {
 		}
 	}
 
+	if s.streamOutput != nil {
+		return compressTo(s.streamOutput, filesEligibleForBackup, filepath.Dir(tarFile), s.c.BackupCompression.String(), s.c.GzipParallelism.Int())
+	}
 	if err := createArchive(filesEligibleForBackup, backupSources, tarFile, s.c.BackupCompression.String(), s.c.GzipParallelism.Int()); err != nil {
 		return errwrap.Wrap(err, "error compressing backup folder")
 	}

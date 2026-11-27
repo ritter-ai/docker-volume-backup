@@ -65,7 +65,10 @@ func compress(paths []archiveEntry, outFilePath, algo string, concurrency int) (
 		retErr = errors.Join(retErr, file.Close())
 	}()
 
-	prefix := path.Dir(outFilePath)
+	return compressTo(file, paths, path.Dir(outFilePath), algo, concurrency)
+}
+
+func compressTo(file io.Writer, paths []archiveEntry, prefix, algo string, concurrency int) (retErr error) {
 	compressWriter, err := getCompressionWriter(file, algo, concurrency)
 	if err != nil {
 		retErr = errwrap.Wrap(err, "error getting compression writer")
@@ -93,7 +96,7 @@ func compress(paths []archiveEntry, outFilePath, algo string, concurrency int) (
 	return
 }
 
-func getCompressionWriter(file *os.File, algo string, concurrency int) (io.WriteCloser, error) {
+func getCompressionWriter(file io.Writer, algo string, concurrency int) (io.WriteCloser, error) {
 	switch algo {
 	case "none":
 		return &passThroughWriteCloser{file}, nil
@@ -179,7 +182,7 @@ func writeTarball(path string, tarWriter *tar.Writer, name string) (returnErr er
 }
 
 type passThroughWriteCloser struct {
-	target io.WriteCloser
+	target io.Writer
 }
 
 func (p *passThroughWriteCloser) Write(b []byte) (int, error) {
