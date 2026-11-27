@@ -15,6 +15,8 @@ Documentation is found at <https://offen.github.io/docker-volume-backup>
   - [How Tos](https://offen.github.io/docker-volume-backup/how-tos/)
   - [Recipes](https://offen.github.io/docker-volume-backup/recipes/)
 
+This fork supports [LVM snapshot backups](docs/how-tos/lvm-snapshots.md) with the built-in scheduler.
+
 ---
 
 ## Quickstart
