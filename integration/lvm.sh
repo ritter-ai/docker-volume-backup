@@ -40,7 +40,7 @@ for _ in $(seq 1 30); do [ -s "$work/source/chats/state" ] && break; sleep 1; do
 test "$(cat "$work/source/chats/state")" = original
 
 run_backup() {
-  docker run --rm --privileged -v /dev:/dev -v /run/lock/lvm:/run/lock/lvm \
+  docker run --rm --privileged -v /lib/modules:/lib/modules:ro -v /dev:/dev -v /run/lock/lvm:/run/lock/lvm \
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     -v "$work/source/chats:/backup/chats:ro" -v "$work/source/vault:/backup/vault:ro" \
     -v "$work/archive:/archive" -e BACKUP_FILENAME=fixture.tar.gz \

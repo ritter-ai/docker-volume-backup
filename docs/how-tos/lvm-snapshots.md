@@ -18,7 +18,7 @@ services:
       docker-volume-backup.stop-during-backup: example
 
   backup:
-    image: ghcr.io/ritter-ai/docker-volume-backup:lvm-1
+    image: ghcr.io/ritter-ai/docker-volume-backup:lvm-2
     restart: unless-stopped
     privileged: true
     environment:
@@ -29,6 +29,7 @@ services:
       BACKUP_LVM_SIZE: 8G
     volumes:
       - data:/backup/data:ro
+      - /lib/modules:/lib/modules:ro
       - /dev:/dev
       - /run/lock/lvm:/run/lock/lvm
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -38,7 +39,7 @@ volumes:
   archives:
 ```
 
-The backup container needs host-level trust to manage the device mapper, see block devices, mount the snapshot in its own mount namespace and coordinate with the host's LVM locks. This example assumes local LVM locking at the path shown. Deploy only a reviewed image. Configure the destination, credentials, time zone, retention and encryption as for a regular backup.
+The backup container needs host-level trust to manage the device mapper, see block devices, mount the snapshot in its own mount namespace and coordinate with the host's LVM locks. This example assumes local LVM locking at the path shown. The read-only kernel module tree lets LVM load the snapshot target on the first run after a reboot. Deploy only a reviewed image. Configure the destination, credentials, time zone, retention and encryption as for a regular backup.
 
 Mount each source directly under `BACKUP_SOURCES` (default `/backup`), or mount a single source at that path. The backup checks the filesystem and device of each mount before stopping writers. An unexpected file, a nested mount or a source on a different filesystem fails the job. Select just the durable data needed for a restore. Normal backup paths and exclusion rules apply.
 
